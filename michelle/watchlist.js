@@ -1,10 +1,11 @@
 const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT6NKhC-Idx4r1zNiKnAx-ByJkTRNh8hRWsiuL7BHiZQ_KqYuW98LQghdC0gDc4xQQdizWYDo5VGxIB/pub?gid=1124066259&single=true&output=csv";
 const pageSize = 30;
 const defaultColumns = new Set([
-  "Watched",
+  "Watched Date",
   "Movie Title",
   "Michelle Name",
   "Genres",
+  "My Rating",
   "Movie Vote Count",
   "Movie Release Date"
 ]);
@@ -14,17 +15,20 @@ const numericColumns = new Set([
   "Michelle Popularity",
   "Movie Popularity",
   "Movie Vote Average",
+  "My Rating",
   "michelle ID",
   "Movie ID"
 ]);
 const columnLabels = {
-  "Watched": "Watched",
+  "Watched Date": "Watched date",
   "Movie Title": "Movie",
   "Michelle Name": "Michelle",
   "Genres": "Genres",
   "Order": "Order",
   "Movie Vote Count": "Reviews / votes",
   "Movie Release Date": "Release date",
+  "My Rating": "My rating",
+  "My Review": "My review",
   "Character": "Character",
   "Michelle Popularity": "Michelle popularity",
   "Movie Popularity": "Movie popularity",
@@ -35,6 +39,10 @@ const columnLabels = {
   "Movie ID": "Movie ID"
 };
 const sortOptions = {
+  "watched-desc": { column: "Watched Date", direction: -1 },
+  "watched-asc": { column: "Watched Date", direction: 1 },
+  "rating-desc": { column: "My Rating", direction: -1 },
+  "rating-asc": { column: "My Rating", direction: 1 },
   "reviews-desc": { column: "Movie Vote Count", direction: -1 },
   "reviews-asc": { column: "Movie Vote Count", direction: 1 },
   "release-desc": { column: "Movie Release Date", direction: -1 },
@@ -46,11 +54,16 @@ const statusSelect = document.querySelector("#watch-status");
 const sortBySelect = document.querySelector("#sort-by");
 const orderLimitInput = document.querySelector("#order-limit");
 const minimumReviewsInput = document.querySelector("#minimum-reviews");
+const watchedDateFromInput = document.querySelector("#watched-date-from");
+const watchedDateToInput = document.querySelector("#watched-date-to");
+const clearWatchedDateFromButton = document.querySelector("#clear-watched-date-from");
+const clearWatchedDateToButton = document.querySelector("#clear-watched-date-to");
 const genreFilter = document.querySelector("#genre-filter");
 const michelleFilter = document.querySelector("#michelle-filter");
 const michelleOptions = document.querySelector("#michelle-options");
 const languageFilter = document.querySelector("#language-filter");
 const summary = document.querySelector("#watchlist-summary");
+const totalSummary = document.querySelector("#watchlist-total-summary");
 const movieTable = document.querySelector(".movie-table");
 const tableHeader = document.querySelector("#movie-table-header");
 const tableBody = document.querySelector("#movie-table-body");
@@ -116,12 +129,9 @@ function makeMovieCell(movie, column, descriptionId) {
   const cell = document.createElement("td");
   const value = movie.values[column] || "";
 
-  if (column === "Watched") {
-    const badge = document.createElement("span");
-    const watched = movie.watched;
-    badge.className = `movie-status ${watched ? "is-watched" : "is-to-watch"}`;
-    badge.textContent = watched ? "Watched" : "To watch";
-    cell.append(badge);
+  if (column === "Watched Date") {
+    cell.className = "watched-date-cell";
+    cell.textContent = value || "To watch";
   } else if (column === "Movie Title") {
     const title = document.createElement("button");
     title.type = "button";
@@ -132,7 +142,13 @@ function makeMovieCell(movie, column, descriptionId) {
     cell.append(title);
   } else {
     if (column === "Overview") cell.className = "overview-cell";
-    if (numericColumns.has(column) && value !== "") {
+    if (column === "My Review") cell.className = "my-review-cell";
+    if (column === "My Rating" && value !== "") {
+      const number = Number(value);
+      cell.textContent = Number.isFinite(number)
+        ? `${number.toLocaleString(undefined, { maximumFractionDigits: 2 })} / 5`
+        : value;
+    } else if (numericColumns.has(column) && value !== "") {
       const number = Number(value);
       cell.textContent = Number.isFinite(number)
         ? number.toLocaleString(undefined, { maximumFractionDigits: 3 })
@@ -409,13 +425,24 @@ function getMovieSortValue(movie, column) {
   const value = (movie.values[column] || "").trim();
   if (!value) return null;
 
-  if (column === "Movie Release Date") {
+  if (column === "Movie Release Date" || column === "Watched Date") {
     const timestamp = Date.parse(value);
     return Number.isFinite(timestamp) ? timestamp : null;
   }
 
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
+}
+
+function getCalendarDate(value) {
+  const normalized = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return normalized;
+
+  const date = new Date(normalized);
+  if (!Number.isFinite(date.getTime())) return null;
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 function getFilteredMovies() {
@@ -426,9 +453,17 @@ function getFilteredMovies() {
   const selectedLanguage = languageFilter.value;
   const maximumOrder = getOptionalNumber(orderLimitInput);
   const minimumReviews = getOptionalNumber(minimumReviewsInput);
+  const watchedDateFrom = watchedDateFromInput.value;
+  const watchedDateTo = watchedDateToInput.value;
   const filteredMovies = movies.filter(movie => {
     if (filter === "watched" && !movie.watched) return false;
     if (filter === "unwatched" && movie.watched) return false;
+    if (watchedDateFrom || watchedDateTo) {
+      const watchedDate = getCalendarDate(movie.values["Watched Date"] || "");
+      if (watchedDate === null) return false;
+      if (watchedDateFrom && watchedDate < watchedDateFrom) return false;
+      if (watchedDateTo && watchedDate > watchedDateTo) return false;
+    }
     if (selectedGenre && !(movie.values.Genres || "").split("|").some(genre => genre.trim().toLocaleLowerCase() === selectedGenre)) return false;
     if (selectedMichelle && !(movie.values["Michelle Name"] || "").toLocaleLowerCase().includes(selectedMichelle)) return false;
     if (selectedLanguage && (movie.values["Original Language"] || "").trim().toLocaleLowerCase() !== selectedLanguage) return false;
@@ -440,6 +475,9 @@ function getFilteredMovies() {
     return !query || (movie.values["Movie Title"] || "").toLocaleLowerCase().includes(query);
   });
 
+  const watchedCount = filteredMovies.reduce((count, movie) => count + Number(movie.watched), 0);
+  summary.textContent = `${filteredMovies.length.toLocaleString()} matching movies · ${watchedCount.toLocaleString()} watched · ${(filteredMovies.length - watchedCount).toLocaleString()} to go`;
+
   const sort = sortOptions[sortBySelect.value];
   return filteredMovies.sort((first, second) => {
     const firstValue = getMovieSortValue(first, sort.column);
@@ -449,6 +487,16 @@ function getFilteredMovies() {
     if (firstValue !== null && secondValue !== null) {
       const difference = (firstValue - secondValue) * sort.direction;
       if (difference !== 0) return difference;
+    }
+    if (sort.column === "Watched Date" && firstValue !== null && firstValue === secondValue) {
+      const firstVoteCount = getMovieSortValue(first, "Movie Vote Count");
+      const secondVoteCount = getMovieSortValue(second, "Movie Vote Count");
+      if (firstVoteCount === null && secondVoteCount !== null) return 1;
+      if (secondVoteCount === null && firstVoteCount !== null) return -1;
+      if (firstVoteCount !== null && secondVoteCount !== null) {
+        const voteDifference = secondVoteCount - firstVoteCount;
+        if (voteDifference !== 0) return voteDifference;
+      }
     }
     return first.values["Movie Title"].localeCompare(second.values["Movie Title"], undefined, { sensitivity: "base" });
   });
@@ -501,6 +549,20 @@ function renderMovies() {
       const overview = document.createElement("p");
       overview.textContent = movie.values.Overview || "No description available.";
       descriptionCell.append(overview);
+      const reviewText = (movie.values["My Review"] || "").trim();
+      if (reviewText) {
+        const review = document.createElement("div");
+        review.className = "movie-review-detail";
+        const spoilerWall = document.createElement("details");
+        spoilerWall.className = "movie-spoiler-wall";
+        const spoilerSummary = document.createElement("summary");
+        spoilerSummary.textContent = "Spoiler alert - click to reveal my review";
+        const reviewParagraph = document.createElement("p");
+        reviewParagraph.textContent = reviewText;
+        spoilerWall.append(spoilerSummary, reviewParagraph);
+        review.append(spoilerWall);
+        descriptionCell.append(review);
+      }
       descriptionRow.append(descriptionCell);
 
       fragment.append(row, descriptionRow);
@@ -517,8 +579,9 @@ function renderMovies() {
 
 function showLoadError(error) {
   console.error("Could not load the Michelle movie list from Google Sheets.", error);
-  summary.setAttribute("role", "alert");
-  summary.textContent = "The live movie list could not be loaded. Try again later or open the original spreadsheet.";
+  totalSummary.setAttribute("role", "alert");
+  totalSummary.textContent = "The live movie list could not be loaded. Try again later or open the original spreadsheet.";
+  summary.textContent = "Filtered movie counts are unavailable.";
   const row = document.createElement("tr");
   const cell = document.createElement("td");
   cell.className = "movie-table-empty";
@@ -540,7 +603,9 @@ async function loadMovies() {
 
   sourceColumns = headers.map(header => header.trim());
   const requiredColumns = [
-    "Watched",
+    "Watched Date",
+    "My Rating",
+    "My Review",
     "Movie Title",
     "Michelle Name",
     "Michelle Popularity",
@@ -558,7 +623,7 @@ async function loadMovies() {
     const values = Object.fromEntries(sourceColumns.map((column, index) => [column, row[index] || ""]));
     return {
       values,
-      watched: (values.Watched || "").trim().toLowerCase() === "true"
+      watched: (values["Watched Date"] || "").trim() !== ""
     };
   }).filter(movie => movie.values["Movie Title"].trim() !== "");
 
@@ -569,7 +634,7 @@ async function loadMovies() {
   renderFilterOptions();
 
   const watchedCount = movies.reduce((count, movie) => count + Number(movie.watched), 0);
-  summary.textContent = `${movies.length.toLocaleString()} movies · ${watchedCount.toLocaleString()} watched`;
+  totalSummary.textContent = `${movies.length.toLocaleString()} movies · ${watchedCount.toLocaleString()} watched · ${(movies.length - watchedCount).toLocaleString()} to go`;
   renderMovies();
 }
 
@@ -591,6 +656,38 @@ for (const filter of [genreFilter, languageFilter]) {
     renderMovies();
   });
 }
+function validateWatchedDateFilters() {
+  let fromIsInvalid = watchedDateFromInput.validity.badInput;
+  let toIsInvalid = watchedDateToInput.validity.badInput;
+
+  if (!fromIsInvalid && !toIsInvalid && watchedDateFromInput.value && watchedDateToInput.value
+      && watchedDateFromInput.value > watchedDateToInput.value) {
+    fromIsInvalid = true;
+    toIsInvalid = true;
+  }
+
+  watchedDateFromInput.setAttribute("aria-invalid", String(fromIsInvalid));
+  watchedDateToInput.setAttribute("aria-invalid", String(toIsInvalid));
+  return !fromIsInvalid && !toIsInvalid;
+}
+
+for (const input of [watchedDateFromInput, watchedDateToInput]) {
+  input.addEventListener("input", validateWatchedDateFilters);
+  input.addEventListener("change", () => {
+    if (!validateWatchedDateFilters()) return;
+    currentPage = 1;
+    renderMovies();
+  });
+}
+function clearWatchedDateFilter(input) {
+  input.value = "";
+  validateWatchedDateFilters();
+  currentPage = 1;
+  renderMovies();
+}
+
+clearWatchedDateFromButton.addEventListener("click", () => clearWatchedDateFilter(watchedDateFromInput));
+clearWatchedDateToButton.addEventListener("click", () => clearWatchedDateFilter(watchedDateToInput));
 michelleFilter.addEventListener("input", () => {
   updateMichelleSuggestions();
   currentPage = 1;
