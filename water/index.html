@@ -277,8 +277,9 @@
         <h2 id="water-random-guess-heading">How good were my guesses actually?</h2>
         <p>I wanted to know how likely I would be to do this well by pure luck. Imagine putting all 19 water names in a hat, mixing them up, then assigning each name to one sample. No repeats: once a name is used, it is out of the hat.</p>
         <p>Below are some statistics on my odds of randomly guessing 3 or more waters correctly, and 14 or more water categories correctly out of 19 waters.</p>
+        <button id="toggle-water-math" class="water-expand-all water-math-toggle" type="button" aria-controls="water-random-guess-grid" aria-expanded="false">show me math</button>
       </div>
-      <div class="water-random-guess-grid">
+      <div class="water-random-guess-grid is-collapsed" id="water-random-guess-grid">
         <article class="water-random-guess-card">
           <h3>Getting at least 3 correct water guesses</h3>
           <p>There are \(19!\) ways to arrange the waters. The easiest way to determine the odds of randomly guessing at least 3 correctly is to determine how many of those \(19!\) arrangements have exactly 0, 1, or 2 waters in the correct spot. Then subtract the sum of probabilities of each of those arrangements from 1 and we have our answer.</p>
@@ -292,7 +293,7 @@
           <p class="water-random-guess-conclusion">I'd say I did pretty well with an 8% chance of guessing 3 or better.</p>
         </article>
         <article class="water-random-guess-card">
-          <h3>Getting the category right</h3>
+          <h3>Getting at least 14 categories right</h3>
           <p>There are 6 spring, 5 purified, 4 artesian, 3 tap, and 1 distilled water. Big categories are easier to hit by luck: if the answer is Spring, for example, 6 of the 19 names in the hat are Spring, so the chance is \(6/19\).</p>
           <p>Do that for every answer and add the chances. This is the average number of category matches a random shuffle would get:</p>
           <div class="water-math-display">\[\mathbb{E}[Y] = \frac{6^2 + 5^2 + 4^2 + 3^2 + 1^2}{19} = \frac{87}{19} \approx 4.58\]</div>
@@ -304,7 +305,7 @@
 
         </article>
         <article class="water-random-guess-card">
-          <h3>Category but removing tap samples and Boxed Water</h3>
+          <h3>Categories but removing tap samples and Boxed Water (At least 10 categories right out of 15)</h3>
           <p>Quite frankly, the 3 tap sample categories and the Boxed Water were freebies (I had only tried it once before, but one encounter with that cardboard is apparently all the memory I need). Leaving out all 3 tap samples and Boxed Water gives a smaller set of 15: 6 spring, 4 purified, 4 artesian, and 1 distilled, of which I correctly guessed 10/15 categories.</p>
           <p>For this smaller set, a random no-repeat shuffle averages 4.6 category matches:</p>
           <div class="water-math-display">\[\mathbb{E}[Z] = \frac{6^2 + 4^2 + 4^2 + 1^2}{15} = \frac{69}{15} = 4.6\]</div>
@@ -347,6 +348,12 @@
       <h2 id="water-question-heading">But is water wet?</h2>
       <p>Water is wet. A straw has one hole. A hotdog is a sandwich. Dasani is indeed bad even after a blind taste test. And I would still love you if you were a worm.</p>
     </section>
+    <nav class="exhibit-navigation" aria-label="Exhibit navigation">
+      <a class="exhibit-nav-link previous" href="../michelle/index.html">
+        <span>← Previous exhibit</span>
+        <strong>Becoming the Michelle expert</strong>
+      </a>
+    </nav>
   </main>
 
   <footer class="site-footer detail-footer">
@@ -392,6 +399,16 @@
     });
 
     waterInfoItems.forEach((item) => item.addEventListener("toggle", updateWaterInfoButton));
+
+    const waterMathGrid = document.querySelector("#water-random-guess-grid");
+    const toggleWaterMathButton = document.querySelector("#toggle-water-math");
+
+    toggleWaterMathButton.addEventListener("click", () => {
+      const isExpanded = toggleWaterMathButton.getAttribute("aria-expanded") === "true";
+      waterMathGrid.classList.toggle("is-collapsed", isExpanded);
+      toggleWaterMathButton.setAttribute("aria-expanded", String(!isExpanded));
+      toggleWaterMathButton.textContent = isExpanded ? "show me math" : "math is scary";
+    });
   </script>
 </body>
 </html>
