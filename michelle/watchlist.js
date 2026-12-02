@@ -488,7 +488,7 @@ function getFilteredMovies() {
       const difference = (firstValue - secondValue) * sort.direction;
       if (difference !== 0) return difference;
     }
-    if (sort.column === "Watched Date" && firstValue !== null && firstValue === secondValue) {
+    if (sort.column === "Watched Date" && firstValue === secondValue) {
       const firstVoteCount = getMovieSortValue(first, "Movie Vote Count");
       const secondVoteCount = getMovieSortValue(second, "Movie Vote Count");
       if (firstVoteCount === null && secondVoteCount !== null) return 1;
