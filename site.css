@@ -342,6 +342,45 @@ body.detail-page.theme-water p + p:not(.detail-kicker) { margin-top: 12px; }
 .sheet-section > .detail-kicker { margin-bottom: 10px; }
 .sheet-section h2 { margin: 0 0 11px; font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -.5px; }
 .sheet-intro { max-width: 710px; margin-bottom: 22px; color: var(--muted); font-size: 13px; line-height: 1.75; }
+.michelle-chart-disclosure { max-width: 710px; margin: 38px 0 18px; border: 1px solid #68434a; border-radius: 7px; background: #292327; }
+.michelle-chart-disclosure > summary { position: relative; padding: 15px 48px 15px 14px; color: #f0e5e7; cursor: pointer; font-size: 13px; font-weight: 700; list-style: none; }
+.michelle-chart-disclosure > summary::-webkit-details-marker { display: none; }
+.michelle-chart-disclosure > summary::after { position: absolute; right: 15px; content: "+"; color: #fa5962; font-size: 20px; font-weight: 400; }
+.michelle-chart-disclosure[open] > summary { border-bottom: 1px solid #50383c; }
+.michelle-chart-disclosure[open] > summary::after { content: "−"; }
+.michelle-chart-disclosure > summary:hover { background: #33292d; color: #ff969c; }
+.michelle-chart-disclosure > summary:focus-visible { outline: 2px solid #fa5962; outline-offset: 3px; }
+.michelle-chart { max-width: 710px; margin: 0; padding: 20px; }
+.michelle-chart-heading h3 { margin: 0 0 16px; font-family: var(--display); font-size: 21px; font-weight: 600; }
+.michelle-chart-mode { display: inline-flex; margin-bottom: 16px; border: 1px solid #68434a; border-radius: 6px; overflow: hidden; }
+.michelle-chart-mode button { padding: 7px 10px; border: 0; border-right: 1px solid #68434a; background: #211e21; color: #ded4d6; cursor: pointer; font: inherit; font-size: 11px; }
+.michelle-chart-mode button:last-child { border-right: 0; }
+.michelle-chart-mode button[aria-pressed="true"] { background: #fa5962; color: #171719; }
+.michelle-chart-mode button:focus-visible { outline: 2px solid #f4eeee; outline-offset: -3px; }
+.michelle-chart-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); align-items: center; gap: 28px; }
+.michelle-chart-figure { position: relative; display: grid; place-items: center; }
+.michelle-pie-chart { width: 380px; height: 380px; overflow: visible; }
+.michelle-chart-tooltip { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px)); max-width: 240px; padding: 6px 8px; border: 1px solid #68434a; border-radius: 4px; background: #171719; color: #f4eeee; box-shadow: 0 4px 12px #0008; font-size: 11px; line-height: 1.45; white-space: normal; pointer-events: none; }
+.michelle-chart-tooltip[hidden] { display: none; }
+.michelle-pie-chart path { cursor: pointer; pointer-events: auto; stroke: #211e21; stroke-width: 1; transition: opacity .15s ease; }
+.michelle-pie-chart path:hover { opacity: .82; }
+.michelle-pie-label { fill: #171719; font-family: Arial, Helvetica, sans-serif; font-size: 7px; font-weight: 700; pointer-events: none; }
+.michelle-chart-legend { display: grid; gap: 8px; }
+.michelle-chart-legend-item { width: 100%; display: grid; grid-template-columns: 10px 1fr; align-items: center; gap: 8px; padding: 3px 0; border: 0; background: transparent; color: #ded4d6; cursor: pointer; font: inherit; font-size: 12px; text-align: left; }
+.michelle-chart-legend-item:hover, .michelle-chart-legend-item:focus-visible { color: #ff969c; }
+.michelle-chart-legend-item:focus-visible { outline: 2px solid #fa5962; outline-offset: 3px; }
+.michelle-chart-swatch { width: 10px; height: 10px; border-radius: 2px; }
+.michelle-chart-details { margin-top: 18px; padding-top: 14px; border-top: 1px solid #50383c; color: #ded4d6; }
+.michelle-chart-details > strong { font-family: var(--display); font-size: 18px; }
+.michelle-chart-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 10px 0 0; }
+.michelle-chart-details dl div { min-width: 0; }
+.michelle-chart-details dt { color: #94878b; font-size: 10px; }
+.michelle-chart-details dd { margin: 3px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.michelle-chart-details h4 { margin: 16px 0 5px; color: #f0e5e7; font-family: var(--display); font-size: 15px; }
+.michelle-chart-detail-list { margin: 0; padding-left: 18px; color: #c7b9bc; font-size: 12px; line-height: 1.55; }
+.michelle-chart-movie-list { columns: 2; column-gap: 28px; }
+.michelle-chart-movie-list li { break-inside: avoid; }
+.michelle-chart-status { margin: 12px 0 0; color: #94878b; font-size: 10px; }
 .watchlist-controls { max-width: 900px; display: grid; grid-template-columns: minmax(0, 1fr) 180px 220px; gap: 14px; margin-bottom: 13px; }
 .watchlist-controls label, .watchlist-thresholds label, .watchlist-facet-filter, .watchlist-date-range label { display: grid; gap: 7px; color: #d3c7ca; font-size: 11px; font-weight: 700; }
 .watchlist-controls input, .watchlist-controls select, .watchlist-thresholds input, .watchlist-facet-filter input, .watchlist-facet-filter select, .watchlist-date-range input { width: 100%; min-width: 0; min-height: 42px; padding: 10px 12px; border: 1px solid #51444a; border-radius: 6px; background: #211e21; color: #f4eeee; font: inherit; }
@@ -412,6 +451,19 @@ body.detail-page.theme-water p + p:not(.detail-kicker) { margin-top: 12px; }
 .watchlist-note { margin: 13px 0 0; color: #94878b; font-size: 10px; }
 .sheet-link { display: inline-flex; gap: 8px; margin-top: 14px; color: #a95242; font-size: 11px; font-weight: 700; text-decoration: none; }
 .sheet-link span { font-size: 15px; }
+.other-michelle-things { max-width: 650px; margin: 0 0 64px; padding: 34px 0 0; border-top: 1px solid var(--line); }
+.other-michelle-things > h2 { margin: 0 0 8px; font-family: var(--display); font-size: 30px; font-weight: 600; }
+.other-michelle-description { margin: 0 0 27px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.michelle-subsection { margin-top: 24px; }
+.michelle-subsection h3 { margin: 0 0 8px; color: #fa5962; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.michelle-book-entry { margin: 0; padding: 10px 0; border-top: 1px solid #50383c; border-bottom: 1px solid #50383c; }
+.michelle-item-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #ded4d6; font-family: var(--display); font-size: 16px; }
+.michelle-item-heading span { color: #94878b; font-family: var(--body); font-size: 11px; }
+.michelle-item-description { margin: 5px 0 0; color: #c7b9bc; font-family: var(--body); font-size: 12px; line-height: 1.55; }
+.michelle-movie-shoutouts { margin-top: 14px; }
+.michelle-movie-shoutout { display: grid; grid-template-columns: minmax(145px, 0.8fr) minmax(0, 2fr); gap: 18px; margin: 0 0 14px; }
+.michelle-movie-shoutout h4 { margin: 0; color: #ded4d6; font-family: var(--body); font-size: 12px; font-weight: 400; line-height: 1.55; }
+.michelle-movie-shoutout p { margin: 0; color: #c7b9bc; font-family: var(--body); font-size: 12px; line-height: 1.55; }
 .letterboxd-card { margin: 0 0 64px; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border: 1px solid #e7c2b5; border-radius: 10px; background: #fffdfc; }
 .letterboxd-card .detail-kicker { margin-bottom: 9px; color: #a95242; }
 .letterboxd-card h2 { margin: 0 0 7px; font-family: var(--display); font-size: 22px; font-weight: 600; }
@@ -552,11 +604,16 @@ body.detail-page.theme-water p + p:not(.detail-kicker) { margin-top: 12px; }
   .sheet-section h2 { font-size: 26px; }
   .watchlist-controls { grid-template-columns: 1fr; gap: 11px; }
   .watchlist-count-bar { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .michelle-chart-layout { grid-template-columns: 1fr; justify-items: center; }
+  .michelle-pie-chart { width: 320px; height: 320px; }
   .watchlist-total-summary { text-align: left; }
   .watchlist-filter-layout { grid-template-columns: 1fr; gap: 12px; }
   .watchlist-thresholds, .watchlist-date-range { grid-column: auto; }
   .watchlist-thresholds { gap: 10px; }
   .watchlist-date-range { grid-template-columns: 1fr; }
+  .other-michelle-things { margin-bottom: 45px; }
+  .other-michelle-things > h2 { font-size: 26px; }
+  .michelle-movie-shoutout { grid-template-columns: 1fr; gap: 5px; }
   .letterboxd-card { align-items: flex-start; flex-direction: column; margin-bottom: 45px; padding: 20px; }
   .prezi-disclosure { margin-bottom: 24px; }
   .prezi-disclosure summary { flex-wrap: wrap; padding: 14px; font-size: 12px; }

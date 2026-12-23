@@ -74,12 +74,19 @@ const previousButton = document.querySelector("#watchlist-prev");
 const nextButton = document.querySelector("#watchlist-next");
 const columnOptions = document.querySelector("#column-options");
 const resetColumnsButton = document.querySelector("#reset-columns");
+const michellePieChart = document.querySelector("#michelle-pie-chart");
+const michelleChartLegend = document.querySelector("#michelle-chart-legend");
+const michelleChartStatus = document.querySelector("#michelle-chart-status");
+const michelleChartTooltip = document.querySelector("#michelle-chart-tooltip");
+const michelleChartDetails = document.querySelector("#michelle-chart-details");
+const michelleChartModeButtons = document.querySelectorAll("[data-chart-mode]");
 
 let movies = [];
 let sourceColumns = [];
 let visibleColumns = new Set(defaultColumns);
 let currentPage = 1;
 let michelleSuggestions = [];
+let michelleChartMode = "count";
 
 function parseCsv(text) {
   const rows = [];
@@ -577,6 +584,231 @@ function renderMovies() {
   nextButton.disabled = currentPage >= pageCount;
 }
 
+const michelleChartColors = ["#fa5962", "#e8a87c", "#78cfd0", "#c6a9df", "#efc95e", "#91c788", "#8096d8", "#d78bad", "#a5a58a", "#d49a72", "#7f9e9d", "#c9b1d3", "#e6c07b", "#8ebf8f", "#a5a5d4", "#d48ca0", "#b2b28f", "#d4a77e", "#7fa6a5", "#cbb1d0"];
+
+function renderWatchedMichelleChart() {
+  const watchedByMichelle = new Map();
+  movies.filter(movie => movie.watched).forEach(movie => {
+    const name = (movie.values["Michelle Name"] || "").trim();
+    if (!name) return;
+    const normalizedName = name.toLocaleLowerCase();
+    const identity = (movie.values["Movie ID"] || "").trim()
+      || (movie.values["Movie Title"] || "").trim().toLocaleLowerCase();
+    if (!identity) return;
+    if (!watchedByMichelle.has(normalizedName)) watchedByMichelle.set(normalizedName, { name, movies: new Map() });
+    const parsedRating = Number((movie.values["My Rating"] || "").trim());
+    watchedByMichelle.get(normalizedName).movies.set(identity, {
+      title: (movie.values["Movie Title"] || "").trim() || identity,
+      rating: Number.isFinite(parsedRating) && parsedRating > 0 ? parsedRating : null,
+      michelle: name
+    });
+  });
+
+  const summarizeEntry = entry => {
+    const records = [...entry.movies.values()];
+    const rated = records.filter(record => record.rating !== null);
+    const average = rated.length ? rated.reduce((sum, record) => sum + record.rating, 0) / rated.length : null;
+    const highest = rated.reduce((best, record) => !best || record.rating > best.rating ? record : best, null);
+    const lowest = rated.reduce((best, record) => !best || record.rating < best.rating ? record : best, null);
+    return { name: entry.name, records, count: records.length, average, highest, lowest };
+  };
+  const rawCounts = [...watchedByMichelle.values()].map(summarizeEntry).filter(entry => entry.count > 0);
+  const singles = rawCounts.filter(entry => entry.count === 1);
+  const counts = rawCounts.filter(entry => entry.count > 1)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  if (singles.length) {
+    const records = singles.flatMap(entry => entry.records);
+    const rated = records.filter(record => record.rating !== null);
+    counts.push({
+      name: "Other",
+      records,
+      count: records.length,
+      average: rated.length ? rated.reduce((sum, record) => sum + record.rating, 0) / rated.length : null,
+      highest: rated.reduce((best, record) => !best || record.rating > best.rating ? record : best, null),
+      lowest: rated.reduce((best, record) => !best || record.rating < best.rating ? record : best, null),
+      includes: singles.map(entry => entry.name).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+    });
+  }
+  if (michelleChartMode === "rating") {
+    counts.sort((a, b) => (b.average ?? -1) - (a.average ?? -1)
+      || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  }
+  const chartWeight = entry => michelleChartMode === "rating" ? (entry.average ?? 0) : entry.count;
+  const total = counts.reduce((sum, entry) => sum + chartWeight(entry), 0);
+
+  michellePieChart.replaceChildren();
+  michelleChartLegend.replaceChildren();
+  if (!total) {
+    michelleChartStatus.textContent = michelleChartMode === "rating"
+      ? "No average ratings are available for the watched movies."
+      : "No watched movies have a Michelle name recorded yet.";
+    return;
+  }
+
+  let selectedChartEntry = null;
+  const showDetails = entry => {
+    if (selectedChartEntry === entry.name) {
+      selectedChartEntry = null;
+      michelleChartDetails.replaceChildren();
+      const prompt = document.createElement("p");
+      prompt.textContent = "Select a slice or legend name to see details.";
+      michelleChartDetails.append(prompt);
+      return;
+    }
+    selectedChartEntry = entry.name;
+    michelleChartDetails.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = entry.name;
+    const list = document.createElement("dl");
+    const ratedDescription = record => {
+      const michelle = entry.name === "Other" && record.michelle ? ` (${record.michelle})` : "";
+      return `${record.rating} - ${record.title}${michelle}`;
+    };
+    const rows = [
+      ["Total movies", String(entry.count)],
+      ["Average rating", entry.average === null ? "Not available" : entry.average.toFixed(1)],
+      ["Highest rating", entry.highest ? ratedDescription(entry.highest) : "Not available"],
+      ["Lowest rating", entry.lowest ? ratedDescription(entry.lowest) : "Not available"]
+    ];
+    rows.forEach(([term, description]) => {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = description;
+      row.append(dt, dd);
+      list.append(row);
+    });
+    michelleChartDetails.append(heading, list);
+
+    if (entry.name === "Other") {
+      const includedHeading = document.createElement("h4");
+      includedHeading.textContent = "Michelles included";
+      const includedList = document.createElement("ul");
+      includedList.className = "michelle-chart-detail-list";
+      entry.includes.forEach(name => {
+        const item = document.createElement("li");
+        item.textContent = name;
+        includedList.append(item);
+      });
+      michelleChartDetails.append(includedHeading, includedList);
+    }
+
+    const moviesHeading = document.createElement("h4");
+    moviesHeading.textContent = "Movies";
+    const moviesList = document.createElement("ul");
+    moviesList.className = "michelle-chart-detail-list michelle-chart-movie-list";
+    [...entry.records].sort((a, b) => {
+      if (a.rating === null && b.rating !== null) return 1;
+      if (a.rating !== null && b.rating === null) return -1;
+      if (a.rating !== null && b.rating !== null && a.rating !== b.rating) return b.rating - a.rating;
+      return (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" });
+    }).forEach(record => {
+      const item = document.createElement("li");
+      item.textContent = record.title || "Untitled movie";
+      if (entry.name === "Other" && record.michelle) item.textContent += ` — ${record.michelle}`;
+      item.textContent += record.rating === null ? " - Rating unavailable" : ` - Rated ${record.rating}`;
+      moviesList.append(item);
+    });
+    michelleChartDetails.append(moviesHeading, moviesList);
+  };
+
+  let cumulative = 0;
+  counts.forEach((entry, index) => {
+    const portion = chartWeight(entry) / total;
+    const startAngle = cumulative * Math.PI * 2 - Math.PI / 2;
+    const endAngle = (cumulative + portion) * Math.PI * 2 - Math.PI / 2;
+    const start = { x: 80 + 60 * Math.cos(startAngle), y: 80 + 60 * Math.sin(startAngle) };
+    const end = { x: 80 + 60 * Math.cos(endAngle), y: 80 + 60 * Math.sin(endAngle) };
+    const largeArc = portion > 0.5 ? 1 : 0;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.dataset.chartSegment = "true";
+    path.setAttribute("d", `M 80 80 L ${start.x} ${start.y} A 60 60 0 ${largeArc} 1 ${end.x} ${end.y} Z`);
+    path.setAttribute("fill", michelleChartColors[index % michelleChartColors.length]);
+    path.setAttribute("aria-hidden", "true");
+    const showTooltip = event => {
+      michelleChartTooltip.replaceChildren();
+      if (entry.name === "Other") {
+        michelleChartTooltip.append(document.createTextNode("Other includes:"));
+        entry.includes.forEach(name => {
+          michelleChartTooltip.append(document.createElement("br"), document.createTextNode(name));
+        });
+        if (michelleChartMode === "count") {
+          michelleChartTooltip.append(document.createElement("br"), document.createTextNode(`${entry.count} watched movie${entry.count === 1 ? "" : "s"}`));
+        } else {
+          michelleChartTooltip.append(document.createElement("br"), document.createTextNode(`Average rating: ${entry.average === null ? "N/A" : entry.average.toFixed(1)}`));
+        }
+      } else if (michelleChartMode === "rating") {
+        michelleChartTooltip.textContent = `${entry.name} · Average rating: ${entry.average === null ? "N/A" : entry.average.toFixed(1)}`;
+      } else {
+        michelleChartTooltip.textContent = `${entry.name} · ${entry.count} watched movie${entry.count === 1 ? "" : "s"}`;
+      }
+      michelleChartTooltip.hidden = false;
+      if (event?.clientX) {
+        const bounds = michellePieChart.getBoundingClientRect();
+        michelleChartTooltip.style.left = `${event.clientX - bounds.left}px`;
+        michelleChartTooltip.style.top = `${event.clientY - bounds.top}px`;
+      } else {
+        michelleChartTooltip.style.left = "50%";
+        michelleChartTooltip.style.top = "12px";
+      }
+    };
+    path.addEventListener("mouseenter", showTooltip);
+    path.addEventListener("mousemove", showTooltip);
+    path.addEventListener("mouseleave", () => { michelleChartTooltip.hidden = true; });
+    path.addEventListener("click", () => showDetails(entry));
+    michellePieChart.append(path);
+
+    if (portion >= 0.12) {
+      const labelAngle = startAngle + portion * Math.PI;
+      const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("x", String(80 + 36 * Math.cos(labelAngle)));
+      label.setAttribute("y", String(80 + 36 * Math.sin(labelAngle)));
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "middle");
+      label.setAttribute("class", "michelle-pie-label");
+      label.textContent = entry.name;
+      michellePieChart.append(label);
+
+      const availableWidth = Math.max(20, Math.min(58, portion * 180));
+      let fontSize = Math.min(8, availableWidth / (Math.max(entry.name.length, 1) * 0.58));
+      fontSize = Math.max(3.5, fontSize);
+      label.style.fontSize = `${fontSize}px`;
+      const naturalWidth = label.getComputedTextLength?.() || entry.name.length * fontSize * 0.58;
+      if (naturalWidth > availableWidth) {
+        label.setAttribute("textLength", String(availableWidth));
+        label.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+    }
+
+    const legendItem = document.createElement("button");
+    legendItem.type = "button";
+    legendItem.className = "michelle-chart-legend-item";
+    const swatch = document.createElement("span");
+    swatch.className = "michelle-chart-swatch";
+    swatch.style.background = michelleChartColors[index % michelleChartColors.length];
+    const legendLabel = document.createElement("span");
+    legendLabel.textContent = michelleChartMode === "rating"
+      ? `${entry.name} · ${entry.average === null ? "N/A" : entry.average.toFixed(1)}`
+      : `${entry.name} · ${entry.count}`;
+    legendItem.append(swatch, legendLabel);
+    legendItem.addEventListener("click", () => showDetails(entry));
+    michelleChartLegend.append(legendItem);
+    cumulative += portion;
+  });
+  michelleChartStatus.textContent = michelleChartMode === "rating"
+    ? "Slice size represents average rating. Names with 1 movie are grouped under Other."
+    : `${total.toLocaleString()} watched movie${total === 1 ? "" : "s"}. Names with 1 movie are grouped under Other.`;
+}
+
+michelleChartModeButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    michelleChartMode = button.dataset.chartMode;
+    michelleChartModeButtons.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+    renderWatchedMichelleChart();
+  });
+});
+
 function showLoadError(error) {
   console.error("Could not load the Michelle movie list from Google Sheets.", error);
   totalSummary.setAttribute("role", "alert");
@@ -635,6 +867,7 @@ async function loadMovies() {
 
   const watchedCount = movies.reduce((count, movie) => count + Number(movie.watched), 0);
   totalSummary.textContent = `${movies.length.toLocaleString()} movies · ${watchedCount.toLocaleString()} watched · ${(movies.length - watchedCount).toLocaleString()} to go`;
+  renderWatchedMichelleChart();
   renderMovies();
 }
 
